@@ -43,6 +43,24 @@ while [ "$#" -gt 0 ]; do
   shift
 done
 
+command -v nproc >/dev/null 2>&1 || die "nproc is required to calculate the Docker CPU limit"
+command -v awk >/dev/null 2>&1 || die "awk is required to calculate the Docker CPU limit"
+
+local_build_date="$(date +%Y%m%d)"
+if ! [[ "${local_build_date}" =~ ^[0-9]{8}$ ]]; then
+  die "could not determine a valid local build date"
+fi
+
+local_version_code="${local_build_date}"
+local_version_name="0.1.0-local.${local_build_date}"
+
+system_cpu_count="$(nproc --all)"
+if ! [[ "${system_cpu_count}" =~ ^[1-9][0-9]*$ ]]; then
+  die "could not determine a valid system CPU count"
+fi
+
+docker_cpu_limit="$(awk -v cpu_count="${system_cpu_count}" 'BEGIN { printf "%.2f", cpu_count / 2 }')"
+
 command -v docker >/dev/null 2>&1 || die "docker is required but was not found in PATH"
 
 if ! docker info >/dev/null 2>&1; then
@@ -68,6 +86,8 @@ echo "build-midoriai-radio-apk: repo_root=${repo_root}"
 echo "build-midoriai-radio-apk: out_dir=${out_dir}"
 echo "build-midoriai-radio-apk: dockerfile=${dockerfile_path}"
 echo "build-midoriai-radio-apk: image_tag=${image_tag}"
+echo "build-midoriai-radio-apk: local_version=${local_version_name} (code=${local_version_code})"
+echo "build-midoriai-radio-apk: docker_cpu_limit=${docker_cpu_limit} (50% of ${system_cpu_count} system processors)"
 
 # Build the image.
 docker build \
@@ -77,13 +97,19 @@ docker build \
 
 # Run the build in a container.
 docker run --rm \
+  --cpus="${docker_cpu_limit}" \
+  --env "CI_VERSION_CODE=${local_version_code}" \
+  --env "CI_VERSION_NAME=${local_version_name}" \
   -v "${project_dir}:/workspace" \
   -v "${out_dir}:/out" \
   -w "/workspace" \
   "${image_tag}" \
   bash -lc 'set -euo pipefail
 chmod +x ./gradlew
-./gradlew :app:assembleDebug
+./gradlew \
+  -PciVersionCode="${CI_VERSION_CODE}" \
+  -PciVersionName="${CI_VERSION_NAME}" \
+  :app:assembleDebug
 
 if [ -d "app/build/outputs/apk" ]; then
   find app/build/outputs/apk -type f -name "*.apk" -print -exec cp -f {} /out/ \;
