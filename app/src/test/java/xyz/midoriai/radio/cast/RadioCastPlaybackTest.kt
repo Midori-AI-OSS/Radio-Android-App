@@ -8,6 +8,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import xyz.midoriai.radio.radioapi.buildArtworkImageUrl
 import xyz.midoriai.radio.radioapi.buildStreamUrl
 
 @RunWith(RobolectricTestRunner::class)
@@ -16,13 +17,22 @@ class RadioCastPlaybackTest {
     @Test
     fun receiverLoadsTheSelectedStationAndQualityAsLiveMp3() {
         val url = buildStreamUrl(channel = "test station", quality = "high")
-        val info = RadioCastStream(url, "Test station", "Midori AI Radio").mediaInfo()
+        val info = RadioCastStream(
+            url = url,
+            station = "Test station",
+            appName = "Midori AI Radio",
+            artworkUrl = buildArtworkImageUrl("test station"),
+        ).mediaInfo()
 
         assertEquals(url, info.contentUrl)
         assertEquals(url, info.contentId)
         assertEquals("audio/mpeg", info.contentType)
         assertEquals(MediaInfo.STREAM_TYPE_LIVE, info.streamType)
         assertEquals("Test station", info.metadata?.getString(MediaMetadata.KEY_TITLE))
+        assertEquals(
+            "https://radio.midori-ai.xyz/radio/v1/art/image?channel=test%20station",
+            info.metadata?.images?.single()?.url?.toString(),
+        )
     }
 
     @Test

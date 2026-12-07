@@ -3,6 +3,7 @@ package xyz.midoriai.radio.cast
 import android.content.Context
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import com.google.android.gms.cast.MediaInfo
 import com.google.android.gms.cast.MediaLoadRequestData
 import com.google.android.gms.cast.MediaMetadata
@@ -15,6 +16,7 @@ import com.google.android.gms.cast.framework.media.RemoteMediaClient
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.common.GooglePlayServicesManifestException
+import com.google.android.gms.common.images.WebImage
 import xyz.midoriai.radio.ui.screens.nowplaying.RadioPlaybackState
 
 /** Cast is optional; a Play Services manifest problem must not stop local radio. */
@@ -24,17 +26,23 @@ internal fun isRadioCastAvailable(context: Context): Boolean = try {
     false
 }
 
-internal data class RadioCastStream(val url: String, val station: String, val appName: String) {
+internal data class RadioCastStream(
+    val url: String,
+    val station: String,
+    val appName: String,
+    val artworkUrl: String,
+) {
     fun mediaInfo(): MediaInfo = MediaInfo.Builder(url)
         .setContentUrl(url)
         .setContentType("audio/mpeg")
         .setStreamType(MediaInfo.STREAM_TYPE_LIVE)
         .setMetadata(
             MediaMetadata(MediaMetadata.MEDIA_TYPE_MUSIC_TRACK).apply {
-                // Use station metadata here; changing the receiver's load to update track art
-                // would interrupt the broadcast. The phone still polls live track metadata.
+                // Let Cast fetch the station's live artwork without reloading the audio
+                // just to refresh metadata.
                 putString(MediaMetadata.KEY_TITLE, station)
                 putString(MediaMetadata.KEY_ARTIST, appName)
+                addImage(WebImage(artworkUrl.toUri()))
             },
         )
         .build()

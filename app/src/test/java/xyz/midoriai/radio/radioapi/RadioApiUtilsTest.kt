@@ -40,4 +40,13 @@ class RadioApiUtilsTest {
         assertEquals("", parsed.queryParameter("channel"))
         assertEquals("high", parsed.queryParameter("q"))
     }
+
+    @Test
+    fun buildArtworkImageUrl_keepsTheDefaultStationAndUsesTheImageResource() {
+        val url = buildArtworkImageUrl(" All ").toHttpUrl()
+
+        assertEquals("/radio/v1/art/image", url.encodedPath)
+        assertEquals(setOf("channel"), url.queryParameterNames)
+        assertEquals("", url.queryParameter("channel"))
+    }
 }

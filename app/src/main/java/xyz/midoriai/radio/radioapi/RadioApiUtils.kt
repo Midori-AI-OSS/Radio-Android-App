@@ -58,6 +58,14 @@ fun buildStreamUrl(
         .toString()
 }
 
+/** The public image resource, rather than the JSON artwork metadata endpoint. */
+internal fun buildArtworkImageUrl(channel: String?): String =
+    buildChannelQueryUrl(
+        RadioApiDefaults.DEFAULT_BASE_URL.toHttpUrl(),
+        "/radio/v1/art/image",
+        channel,
+    ).toString()
+
 internal fun buildChannelQueryUrl(
     baseUrl: HttpUrl,
     path: String,
