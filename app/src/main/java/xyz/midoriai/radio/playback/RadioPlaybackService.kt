@@ -36,6 +36,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import xyz.midoriai.radio.MainActivity
 import xyz.midoriai.radio.R
+import xyz.midoriai.radio.cast.RadioCastPlayback
+import xyz.midoriai.radio.cast.RadioCastStream
 import xyz.midoriai.radio.radioapi.ArtPayload
 import xyz.midoriai.radio.radioapi.CurrentPayload
 import xyz.midoriai.radio.radioapi.OkHttpRadioApi
@@ -121,6 +123,33 @@ open class RadioPlaybackService : MediaLibraryService() {
 
     private val freshStreamPlayerInstaller by lazy { FreshStreamPlayerInstaller(player) }
 
+    private val castPlayback: RadioCastPlayback = RadioCastPlayback(
+        onConnected = ::onCastConnected,
+        onDisconnected = { _playbackState.value = RadioPlaybackState.Stopped },
+        onState = { _playbackState.value = it },
+        nextStream = ::buildCastStream,
+    )
+
+    private fun onCastConnected(hasReceiverMedia: Boolean) {
+        val transferPlayback = playbackDesired
+        val selectedDuringSwitch = pendingChannelSelection
+        stopLocalPlayback()
+        if (transferPlayback && !hasReceiverMedia) {
+            selectedDuringSwitch?.let(::commitChannelSelection)
+            castPlayback.play()
+        }
+    }
+
+    private fun buildCastStream(): RadioCastStream {
+        val channel = _selectedChannel.value
+        val quality = commitQualityForOpen(effectiveQualityForNextOpen())
+        return RadioCastStream(
+            url = buildStreamUrl(channel = channel, quality = quality),
+            station = toChannelDisplayName(channel),
+            appName = getString(R.string.app_name),
+        )
+    }
+
     private var mediaSession: MediaLibrarySession? = null
 
     private val _playbackState = MutableStateFlow<RadioPlaybackState>(RadioPlaybackState.Idle)
@@ -205,11 +234,13 @@ open class RadioPlaybackService : MediaLibraryService() {
         startMetadataPolling()
         startChannelPolling()
         publishSessionSnapshotAndMetadata()
+        castPlayback.start(this)
     }
 
     override fun onGetSession(controllerInfo: ControllerInfo): MediaLibrarySession? = mediaSession
 
     override fun onDestroy() {
+        castPlayback.close()
         progressGuard.cancel()
         clearReconnectState()
         freshStreamOpenCoordinator.invalidateChannelSwitch()
@@ -300,7 +331,7 @@ open class RadioPlaybackService : MediaLibraryService() {
                 }
 
                 lastObservedQuality = normalized
-                if (playbackDesired) {
+                if (playbackDesired || castPlayback.isPlayingOrConnecting) {
                     _pendingQuality.value = normalized
                 } else {
                     _activeQuality.value = normalized
@@ -312,6 +343,10 @@ open class RadioPlaybackService : MediaLibraryService() {
     }
 
     private fun play() {
+        if (castPlayback.isConnected) {
+            castPlayback.play()
+            return
+        }
         if (playbackDesired) {
             if (!player.playWhenReady) {
                 if (player.playbackState == Player.STATE_IDLE) {
@@ -334,6 +369,14 @@ open class RadioPlaybackService : MediaLibraryService() {
     }
 
     private fun pausePlayback() {
+        if (castPlayback.isConnected) {
+            castPlayback.stop()
+            return
+        }
+        stopLocalPlayback()
+    }
+
+    private fun stopLocalPlayback() {
         playbackDesired = false
         progressGuard.cancel()
         freshStreamOpenCoordinator.invalidatePendingWork()
@@ -362,7 +405,9 @@ open class RadioPlaybackService : MediaLibraryService() {
     private fun setQuality(quality: String) {
         val normalizedQuality = normalizeQuality(quality)
         _selectedQuality.value = normalizedQuality
-        if (playbackDesired) {
+        if (castPlayback.isConnected && castPlayback.isPlayingOrConnecting) {
+            _pendingQuality.value = normalizedQuality
+        } else if (playbackDesired) {
             _pendingQuality.value = normalizedQuality
             freshStreamOpenCoordinator.invalidatePendingWork()
             recoveryController.cancelPendingRecovery()
@@ -388,6 +433,13 @@ open class RadioPlaybackService : MediaLibraryService() {
 
     private fun setChannel(channel: String) {
         val normalizedChannel = normalizePersistedChannel(channel)
+        if (castPlayback.isConnected) {
+            if (_selectedChannel.value != normalizedChannel) {
+                commitChannelSelection(normalizedChannel)
+                castPlayback.switchStation()
+            }
+            return
+        }
         prepareForChannelSelection()
         if (playbackDesired && player.currentMediaItem?.mediaId != normalizedChannel) {
             pendingChannelSelection = normalizedChannel
@@ -422,6 +474,10 @@ open class RadioPlaybackService : MediaLibraryService() {
 
     private fun openSessionSelection(channel: String): FreshStreamOpenResult {
         val normalizedChannel = normalizePersistedChannel(channel)
+        if (castPlayback.isConnected) {
+            setChannel(normalizedChannel)
+            return FreshStreamOpenResult.Opened
+        }
         val targetQuality = effectiveQualityForNextOpen()
         prepareForChannelSelection()
         pendingChannelSelection = normalizedChannel
@@ -926,7 +982,7 @@ open class RadioPlaybackService : MediaLibraryService() {
             while (isActive) {
                 pollCurrentOnce()
                 pollArtOnce()
-                val delayMs = if (playbackDesired) {
+                val delayMs = if (playbackDesired || castPlayback.isPlayingOrConnecting) {
                     playingMetadataPollIntervalMs
                 } else {
                     idleMetadataPollIntervalMs

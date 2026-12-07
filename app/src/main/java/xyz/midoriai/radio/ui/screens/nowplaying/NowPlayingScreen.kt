@@ -66,11 +66,13 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.palette.graphics.Palette
 import coil3.annotation.ExperimentalCoilApi
@@ -94,7 +96,9 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
+import xyz.midoriai.radio.R
 import xyz.midoriai.radio.radioapi.ArtPayload
+import xyz.midoriai.radio.ui.components.RadioCastButton
 
 private const val CHANNEL_TRANSITION_DURATION_MS = 320
 private const val SQUARE_ART_ASPECT_TOLERANCE = 0.05f
@@ -545,6 +549,8 @@ fun NowPlayingScreen(
                     .padding(horizontal = 18.dp, vertical = 18.dp),
                 contentAlignment = Alignment.Center,
             ) {
+                RadioCastButton(modifier = Modifier.align(Alignment.TopEnd).zIndex(1f))
+
                 BoxWithConstraints(
                     modifier = Modifier.fillMaxWidth(),
                     contentAlignment = Alignment.Center,
@@ -625,6 +631,14 @@ fun NowPlayingScreen(
                         }
                     }
                 }
+            }
+
+            if (playbackState is RadioPlaybackState.CastError) {
+                Text(
+                    text = stringResource(R.string.radio_cast_failed),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
 
             NowPlayingControlDock(

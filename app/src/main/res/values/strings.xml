@@ -1,4 +1,7 @@
 <resources>
     <string name="app_name">Midori AI Radio</string>
     <string name="auto_browse_root_subtitle">Browse channels</string>
+    <string name="radio_cast">Cast</string>
+    <string name="radio_cast_unavailable">Allow local network access to find Cast devices.</string>
+    <string name="radio_cast_failed">Couldn’t play on the Cast device.</string>
 </resources>

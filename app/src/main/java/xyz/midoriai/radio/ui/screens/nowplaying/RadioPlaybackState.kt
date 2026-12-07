@@ -16,5 +16,7 @@ sealed interface RadioPlaybackState {
         val nextDelayMs: Long,
     ) : RadioPlaybackState
 
+    data object CastError : RadioPlaybackState
+
     data object Stopped : RadioPlaybackState
 }
