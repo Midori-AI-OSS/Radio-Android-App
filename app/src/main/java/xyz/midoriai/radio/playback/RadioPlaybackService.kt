@@ -44,6 +44,7 @@ import xyz.midoriai.radio.radioapi.OkHttpRadioApi
 import xyz.midoriai.radio.radioapi.RadioApi
 import xyz.midoriai.radio.radioapi.RadioApiDefaults
 import xyz.midoriai.radio.radioapi.RadioApiResult
+import xyz.midoriai.radio.radioapi.buildArtworkImageUrl
 import xyz.midoriai.radio.radioapi.buildStreamUrl
 import xyz.midoriai.radio.radioapi.normalizeQuality
 import xyz.midoriai.radio.settings.RadioSettingsRepository
@@ -147,6 +148,7 @@ open class RadioPlaybackService : MediaLibraryService() {
             url = buildStreamUrl(channel = channel, quality = quality),
             station = toChannelDisplayName(channel),
             appName = getString(R.string.app_name),
+            artworkUrl = buildArtworkImageUrl(channel),
         )
     }
 

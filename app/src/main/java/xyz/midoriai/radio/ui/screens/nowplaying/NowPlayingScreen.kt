@@ -72,7 +72,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.palette.graphics.Palette
 import coil3.annotation.ExperimentalCoilApi
@@ -549,8 +548,6 @@ fun NowPlayingScreen(
                     .padding(horizontal = 18.dp, vertical = 18.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                RadioCastButton(modifier = Modifier.align(Alignment.TopEnd).zIndex(1f))
-
                 BoxWithConstraints(
                     modifier = Modifier.fillMaxWidth(),
                     contentAlignment = Alignment.Center,
@@ -829,66 +826,76 @@ private fun NowPlayingControlDock(
                     .background(Color.White.copy(alpha = 0.26f)),
             )
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 18.dp),
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxWidth(),
             ) {
-            Row(
-                modifier = Modifier.align(Alignment.Center),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ControlIconButton(
-                    icon = Icons.Filled.FastRewind,
-                    contentDescription = "Previous channel",
-                    buttonSize = 56.dp,
-                    iconSize = 30.dp,
-                    onClick = onPreviousChannel,
-                    iconTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f),
-                )
+                // Keep all five tap targets full-size on narrow cover displays.
+                val controlsWidth = 56.dp + 68.dp + 56.dp + 48.dp * 2
+                val horizontalPadding = ((maxWidth - controlsWidth - 36.dp) / 2).coerceIn(0.dp, 20.dp)
+                val controlGap = ((maxWidth - controlsWidth - horizontalPadding * 2) / 2).coerceIn(0.dp, 18.dp)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = horizontalPadding, vertical = 18.dp),
+                ) {
+                    RadioCastButton(modifier = Modifier.align(Alignment.CenterStart))
 
-                androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(18.dp))
+                    Row(
+                        modifier = Modifier.align(Alignment.Center),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ControlIconButton(
+                            icon = Icons.Filled.FastRewind,
+                            contentDescription = "Previous channel",
+                            buttonSize = 56.dp,
+                            iconSize = 30.dp,
+                            onClick = onPreviousChannel,
+                            iconTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f),
+                        )
 
-                ControlIconButton(
-                    icon = if (isActivelyPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                    contentDescription = if (isActivelyPlaying) "Pause playback" else "Play playback",
-                    buttonSize = 68.dp,
-                    iconSize = 38.dp,
-                    onClick = onPlayPause,
-                    iconTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.92f),
-                )
+                        Spacer(modifier = Modifier.size(controlGap))
 
-                androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(18.dp))
+                        ControlIconButton(
+                            icon = if (isActivelyPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                            contentDescription = if (isActivelyPlaying) "Pause playback" else "Play playback",
+                            buttonSize = 68.dp,
+                            iconSize = 38.dp,
+                            onClick = onPlayPause,
+                            iconTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.92f),
+                        )
 
-                ControlIconButton(
-                    icon = Icons.Filled.FastForward,
-                    contentDescription = "Next channel",
-                    buttonSize = 56.dp,
-                    iconSize = 30.dp,
-                    onClick = onNextChannel,
-                    iconTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f),
-                )
-            }
+                        Spacer(modifier = Modifier.size(controlGap))
 
-            val desiredQuality = (pendingQuality ?: selectedQuality).trim().lowercase()
-            val isHighQuality = desiredQuality == "high"
+                        ControlIconButton(
+                            icon = Icons.Filled.FastForward,
+                            contentDescription = "Next channel",
+                            buttonSize = 56.dp,
+                            iconSize = 30.dp,
+                            onClick = onNextChannel,
+                            iconTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f),
+                        )
+                    }
 
-            ControlIconButton(
-                modifier = Modifier.align(Alignment.CenterEnd),
-                icon = Icons.Filled.HighQuality,
-                contentDescription = if (isHighQuality) "Use medium quality" else "Use high quality",
-                buttonSize = 48.dp,
-                iconSize = 24.dp,
-                onClick = {
-                    onQualitySelected(if (isHighQuality) "medium" else "high")
-                },
-                iconTint = if (isHighQuality) {
-                    Color.White
-                } else {
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.70f)
-                },
-            )
+                    val desiredQuality = (pendingQuality ?: selectedQuality).trim().lowercase()
+                    val isHighQuality = desiredQuality == "high"
+
+                    ControlIconButton(
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                        icon = Icons.Filled.HighQuality,
+                        contentDescription = if (isHighQuality) "Use medium quality" else "Use high quality",
+                        buttonSize = 48.dp,
+                        iconSize = 24.dp,
+                        onClick = {
+                            onQualitySelected(if (isHighQuality) "medium" else "high")
+                        },
+                        iconTint = if (isHighQuality) {
+                            Color.White
+                        } else {
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.70f)
+                        },
+                    )
+                }
             }
         }
     }
