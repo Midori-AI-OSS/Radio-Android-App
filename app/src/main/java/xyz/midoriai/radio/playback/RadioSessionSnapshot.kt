@@ -43,6 +43,7 @@ internal object RadioSessionSnapshotCodec {
             RadioPlaybackState.Playing -> "playing"
             is RadioPlaybackState.Reconnecting -> "reconnecting"
             RadioPlaybackState.Stopped -> "stopped"
+            RadioPlaybackState.CastError -> "cast_error"
         }
 
         return Bundle().apply {
@@ -90,6 +91,7 @@ internal object RadioSessionSnapshotCodec {
                 nextDelayMs = bundle.getLong(KEY_PLAYBACK_RECONNECT_DELAY_MS),
             )
             "stopped" -> RadioPlaybackState.Stopped
+            "cast_error" -> RadioPlaybackState.CastError
             else -> RadioPlaybackState.Idle
         }
 

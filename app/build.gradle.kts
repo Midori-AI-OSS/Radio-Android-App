@@ -88,6 +88,8 @@ dependencies {
 
     implementation("androidx.media3:media3-exoplayer:1.11.0")
     implementation("androidx.media3:media3-session:1.11.0")
+    implementation("com.google.android.gms:play-services-cast-framework:22.3.1")
+    implementation("androidx.mediarouter:mediarouter:1.8.1")
 
     implementation("androidx.datastore:datastore-preferences:1.2.1")
 
@@ -102,4 +104,6 @@ dependencies {
 
     // Pinned: latest stable JUnit 4 release (T1 selection).
     testImplementation("junit:junit:4.13.2")
+    testImplementation("androidx.test:core:1.7.0")
+    testImplementation("org.robolectric:robolectric:4.16.1")
 }

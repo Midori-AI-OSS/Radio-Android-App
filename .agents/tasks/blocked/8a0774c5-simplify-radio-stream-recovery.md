@@ -1,11 +1,21 @@
-# [TASK] Fix silent radio playback by simplifying finite-stream recovery
+# [TASK] Foreground audio reliability fix — decomposed
 
-- Status: ready
+- Status: blocked-by-environment (physical-device verification remains)
 - Priority: high
 - Source: user-reported Android playback regression investigated across `Radio-Android-App`, `website-blog`, and `Cookie-Club-Bots`
-- Owner: coder
-- Related task: `.agents/tasks/wip/dcaae75d-verify-phone-playback.md`
+- Owner: taskmaster
+- Related task: `.agents/tasks/blocked/dcaae75d-verify-phone-playback.md`
 - Created: 2026-08-17
+
+## Blocked work items
+
+- `.agents/tasks/blocked/5a84a5c1-verify-foreground-audio-recovery-on-device.md`
+
+The earlier evidence and canonical-opener work items are not present in the current task tree. Their recorded evidence is referenced from the EOF task's historical commit note; the implementation is present in `RadioPlaybackService` and playback policy classes.
+
+Completed implementation work: `.agents/tasks/done/a0e00f8c-keep-metadata-refresh-source-neutral.md`, `.agents/tasks/done/dd9c189c-add-evidence-based-stall-recovery.md`, and `.agents/tasks/done/72398e06-separate-eof-and-error-recovery.md`.
+
+The execution plan below is retained as historical context, not as the active task specification. In particular, per-track EOF semantics and watchdog timing are not settled assumptions: follow the evidence task and the linked work items before implementing recovery.
 
 ## Goal
 
@@ -47,7 +57,7 @@ Repository: `Midori-AI-OSS/Cookie-Club-Bots`
 
 Relevant paths:
 
-- `Webserver-RS/crates/bin/src/routes.rs`
+- `Webserver-RS/crates/radio/src/routes.rs` (the former `crates/bin/src/routes.rs` path is no longer present)
 - `Webserver-RS/crates/radio/src/transcode.rs`
 
 `GET /radio/v1/stream` asks the station for a `StreamSource`.
@@ -370,7 +380,7 @@ If an Android device + adb are available, install the debug APK and record the d
 9. **Background/session metadata:** while audio continues, background/lock the app long enough to observe at least one metadata change. Session/notification metadata may update without disrupting audio.
 10. **No reconnect storm:** observe logs/network behavior around EOF and recovery. One EOF should produce one fresh stream connection, not repeated overlapping connects.
 
-Use `.agents/tasks/wip/dcaae75d-verify-phone-playback.md` as the existing device-verification record. If you have a suitable device, update that task's blocked results with the new real pass/fail evidence rather than creating a second contradictory phone-verification record.
+Use `.agents/tasks/blocked/dcaae75d-verify-phone-playback.md` as the existing device-verification record. If you have a suitable device, update that task's blocked results with the new real pass/fail evidence rather than creating a second contradictory phone-verification record.
 
 If no suitable Android device/adb exists in the execution environment:
 

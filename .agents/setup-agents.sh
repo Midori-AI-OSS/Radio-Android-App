@@ -22,7 +22,7 @@ Idempotent steps:
     and build-tools;36.0.0 under /tmp/agents-artifacts/android-sdk
   - Set the Gradle cache to /tmp/gradle (GRADLE_USER_HOME, persisted to
     /etc/profile.d/agents-env.sh)
-  - Warm Gradle dependencies (gradlew :app:assembleDebug)
+  - Warm Gradle dependencies (gradlew --max-workers=4 :app:assembleDebug)
 EOF
 }
 
@@ -107,9 +107,9 @@ sdkmanager --sdk_root="${ANDROID_SDK_ROOT}" \
   "build-tools;36.0.0"
 
 # --- Warm Gradle dependencies (downloads distribution + deps; validates JDK/SDK) ---
-echo "setup-agents: warming Gradle dependencies (gradlew :app:assembleDebug)"
+echo "setup-agents: warming Gradle dependencies (gradlew --max-workers=4 :app:assembleDebug)"
 chmod +x ./gradlew
-./gradlew :app:assembleDebug
+./gradlew --max-workers=4 :app:assembleDebug
 
 echo "setup-agents: done"
 echo "setup-agents: java=$("${JAVA_HOME}/bin/java" -version 2>&1 | head -n1)"
